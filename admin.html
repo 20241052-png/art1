@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>미술관 관리자</title>
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<main class="a-wrap">
+  <h1>미술관 관리자</h1>
+  <form id="login" class="a-login">
+    <label for="pw">관리자 비밀번호</label>
+    <div class="a-row">
+      <input id="pw" type="password" autocomplete="current-password">
+      <button type="submit">들어가기</button>
+    </div>
+  </form>
+  <p id="msg" role="status"></p>
+  <section id="panel" hidden>
+    <div class="a-row a-top">
+      <p id="summary"></p>
+      <button id="reload" type="button">새로고침</button>
+      <button id="logout" type="button">나가기</button>
+    </div>
+    <h2>관람객 작품</h2>
+    <div id="works" class="a-grid"></div>
+    <h2>댓글</h2>
+    <ul id="comments" class="a-list"></ul>
+  </section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>
