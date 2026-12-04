@@ -243,6 +243,16 @@ async function api(req, res, url) {
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
+/* 폴더 없이 파일이 한 줄로 올라간 경우(FLAT)도 읽을 수 있어요. 이때는 아래 목록의 파일만 내보내요. */
+const FLAT = !fs.existsSync(path.join(PUBLIC_DIR, 'index.html'));
+const FLAT_FILES = new Set(['index.html', 'app.js', 'style.css', 'admin.html', 'admin.js', 'admin.css']);
+function staticPath(rel) {
+  if (!FLAT) { const f = path.resolve(PUBLIC_DIR, rel); return f.startsWith(PUBLIC_DIR + path.sep) ? f : null; }
+  if (FLAT_FILES.has(rel)) return path.join(__dirname, rel);
+  const m = rel.match(/^art\/((?:line|shape|char)-[1-5]\.jpg)$/);
+  return m ? path.join(__dirname, m[1]) : null;
+}
+
 function serveFile(res, file, cache, extra) {
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
@@ -263,10 +273,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, '허용되지 않는 요청이에요.');
     let m;
     if ((m = url.pathname.match(/^\/img\/([a-f0-9]{12})\.jpg$/))) return serveFile(res, path.join(IMG_DIR, m[1] + '.jpg'), 'public, max-age=31536000, immutable');
-    if (url.pathname === '/admin') return serveFile(res, path.join(PUBLIC_DIR, 'admin.html'), 'no-store', { 'x-robots-tag': 'noindex' });
+    if (url.pathname === '/admin') return serveFile(res, staticPath('admin.html'), 'no-store', { 'x-robots-tag': 'noindex' });
     const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).replace(/^\/+/, '');
-    const file = path.resolve(PUBLIC_DIR, rel);
-    if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
+    const file = staticPath(rel);
+    if (!file) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
     return serveFile(res, file, rel.startsWith('art/') ? 'public, max-age=86400' : 'no-cache');
   } catch (e) {
     if (e instanceof HttpError) return send(res, e.status, { error: e.message });
@@ -279,4 +289,5 @@ server.listen(PORT, () => {
   console.log('미술관 서버가 켜졌어요: http://localhost:' + PORT);
   if (!ADMIN_PASSWORD) console.log('알림: ADMIN_PASSWORD가 없어서 관리자 페이지(/admin)가 꺼져 있어요.');
   console.log('데이터 폴더:', DATA_DIR);
+  if (FLAT) console.log('알림: public 폴더가 없어서 저장소 맨 위의 파일을 화면 파일로 쓰고 있어요.');
 });
